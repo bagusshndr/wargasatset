@@ -1,0 +1,740 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum TenantStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum LicenseStatus {
+  ACTIVE
+  INACTIVE
+  EXPIRED
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  PENDING_VERIFICATION
+}
+
+enum RoleCode {
+  SUPER_ADMIN
+  VILLAGE_ADMIN
+  RW_ADMIN
+  RT_ADMIN
+  CITIZEN
+}
+
+enum CityType {
+  CITY
+  REGENCY
+}
+
+enum VillageType {
+  KELURAHAN
+  DESA
+}
+
+enum DecreeStatus {
+  ACTIVE
+  INACTIVE
+  EXPIRED
+}
+
+enum StructureStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum MemberType {
+  MANAGEMENT
+  SECURITY
+  CLEANING
+  OPERATIONAL
+}
+
+enum OccupancyStatus {
+  OWNED
+  RENTED
+  BOARDING_HOUSE
+  EMPTY
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum CitizenStatus {
+  ACTIVE
+  PENDING_VERIFICATION
+  REJECTED
+  INACTIVE
+  MOVED_OUT
+}
+
+enum CitizenResidencyStatus {
+  PERMANENT
+  RENT
+  BOARDING_HOUSE
+  TEMPORARY
+}
+
+enum HouseStatus {
+  OCCUPIED
+  EMPTY
+  RENTED
+  BOARDING_HOUSE
+  OWNED
+}
+
+enum BillingCycle {
+  MONTHLY
+  WEEKLY
+  YEARLY
+  ONCE
+}
+
+enum DueBillStatus {
+  UNPAID
+  PAID
+  PARTIAL
+  OVERDUE
+}
+
+enum CashTransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum ReportType {
+  SECURITY
+  EMERGENCY
+  ENVIRONMENT
+  PUBLIC_FACILITY
+  OTHER
+}
+
+enum ReportStatus {
+  SUBMITTED
+  IN_PROGRESS
+  RESOLVED
+  REJECTED
+}
+
+enum AnnouncementTargetLevel {
+  VILLAGE
+  RW
+  RT
+}
+
+enum LetterRequestStatus {
+  SUBMITTED
+  REVIEWED
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+model Tenant {
+  id         String       @id @default(cuid())
+  name       String
+  slug       String       @unique
+  domain     String       @unique
+  provinceId String?
+  cityId     String?
+  districtId String?
+  villageId  String?
+  status     TenantStatus @default(INACTIVE)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  province Province? @relation(fields: [provinceId], references: [id])
+  city     City?     @relation(fields: [cityId], references: [id])
+  district District? @relation(fields: [districtId], references: [id])
+  village  Village?  @relation(fields: [villageId], references: [id])
+  licenses License[]
+  users    User[]
+}
+
+model License {
+  id          String        @id @default(cuid())
+  tenantId    String
+  licenseKey  String        @unique
+  packageName String
+  status      LicenseStatus @default(INACTIVE)
+  startDate   DateTime
+  endDate     DateTime
+  maxRW       Int?
+  maxRT       Int?
+  maxUsers    Int?
+  notes       String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+}
+
+model User {
+  id           String     @id @default(cuid())
+  tenantId     String?
+  fullName     String
+  email        String     @unique
+  phoneNumber  String?
+  passwordHash String
+  status       UserStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  tenant   Tenant?      @relation(fields: [tenantId], references: [id])
+  accesses UserAccess[]
+  citizen  Citizen?
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  code        RoleCode @unique
+  name        String
+  description String?
+
+  accesses UserAccess[]
+}
+
+model UserAccess {
+  id         String   @id @default(cuid())
+  userId     String
+  roleId     String
+  tenantId   String?
+  provinceId String?
+  cityId     String?
+  districtId String?
+  villageId  String?
+  rwId       String?
+  rtId       String?
+  citizenId  String?
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id])
+  role     Role      @relation(fields: [roleId], references: [id])
+  province Province? @relation(fields: [provinceId], references: [id])
+  city     City?     @relation(fields: [cityId], references: [id])
+  district District? @relation(fields: [districtId], references: [id])
+  village  Village?  @relation(fields: [villageId], references: [id])
+  rw       RW?       @relation(fields: [rwId], references: [id])
+  rt       RT?       @relation(fields: [rtId], references: [id])
+  citizen  Citizen?  @relation(fields: [citizenId], references: [id])
+
+  @@index([userId])
+  @@index([tenantId])
+}
+
+model Province {
+  id   String @id @default(cuid())
+  code String @unique
+  name String
+
+  cities   City[]
+  tenants  Tenant[]
+  citizens Citizen[]
+  accesses UserAccess[]
+}
+
+model City {
+  id         String   @id @default(cuid())
+  provinceId String
+  code       String   @unique
+  name       String
+  type       CityType
+
+  province  Province     @relation(fields: [provinceId], references: [id])
+  districts District[]
+  tenants   Tenant[]
+  citizens  Citizen[]
+  accesses  UserAccess[]
+}
+
+model District {
+  id     String @id @default(cuid())
+  cityId String
+  code   String @unique
+  name   String
+
+  city     City         @relation(fields: [cityId], references: [id])
+  villages Village[]
+  tenants  Tenant[]
+  citizens Citizen[]
+  accesses UserAccess[]
+}
+
+model Village {
+  id         String      @id @default(cuid())
+  districtId String
+  code       String      @unique
+  name       String
+  type       VillageType
+
+  district      District       @relation(fields: [districtId], references: [id])
+  rws           RW[]
+  tenants       Tenant[]
+  citizens      Citizen[]
+  households    Household[]
+  houses        House[]
+  reports       Report[]
+  announcements Announcement[]
+  letters       LetterRequest[]
+  accesses      UserAccess[]
+}
+
+model RW {
+  id        String @id @default(cuid())
+  villageId String
+  number    String
+  name      String
+
+  village                 Village                 @relation(fields: [villageId], references: [id])
+  rts                     RT[]
+  citizens                Citizen[]
+  households              Household[]
+  houses                  House[]
+  organizationDecrees     OrganizationDecree[]
+  organizationStructures  OrganizationStructure[]
+  cashTransactions        CashTransaction[]
+  reports                 Report[]
+  announcements           Announcement[]
+  letters                 LetterRequest[]
+  accesses                UserAccess[]
+
+  @@unique([villageId, number])
+}
+
+model RT {
+  id     String @id @default(cuid())
+  rwId   String
+  number String
+  name   String
+
+  rw                      RW                      @relation(fields: [rwId], references: [id])
+  citizens                Citizen[]
+  households              Household[]
+  houses                  House[]
+  organizationDecrees     OrganizationDecree[]
+  organizationStructures  OrganizationStructure[]
+  dueTypes                DueType[]
+  dueBills                DueBill[]
+  cashTransactions        CashTransaction[]
+  reports                 Report[]
+  announcements           Announcement[]
+  letters                 LetterRequest[]
+  accesses                UserAccess[]
+
+  @@unique([rwId, number])
+}
+
+model OrganizationDecree {
+  id           String       @id @default(cuid())
+  tenantId     String
+  rtId         String?
+  rwId         String?
+  decreeNumber String
+  title        String
+  issuedBy     String
+  decreeDate   DateTime
+  periodStart  DateTime
+  periodEnd    DateTime
+  status       DecreeStatus @default(ACTIVE)
+  fileAssetId  String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  rt          RT?                     @relation(fields: [rtId], references: [id])
+  rw          RW?                     @relation(fields: [rwId], references: [id])
+  fileAsset   FileAsset?              @relation(fields: [fileAssetId], references: [id])
+  structures  OrganizationStructure[]
+
+  @@index([tenantId])
+}
+
+model OrganizationStructure {
+  id          String          @id @default(cuid())
+  tenantId    String
+  rtId        String?
+  rwId        String?
+  decreeId    String?
+  name        String
+  periodStart DateTime
+  periodEnd   DateTime
+  status      StructureStatus @default(ACTIVE)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  rt      RT?                  @relation(fields: [rtId], references: [id])
+  rw      RW?                  @relation(fields: [rwId], references: [id])
+  decree  OrganizationDecree?  @relation(fields: [decreeId], references: [id])
+  members OrganizationMember[]
+
+  @@index([tenantId])
+}
+
+model OrganizationMember {
+  id                      String     @id @default(cuid())
+  tenantId                String
+  organizationStructureId String
+  citizenId               String?
+  fullName                String
+  phoneNumber             String?
+  position                String
+  memberType              MemberType
+  monthlySalary           Decimal?   @db.Decimal(14, 2)
+  status                  StructureStatus @default(ACTIVE)
+  notes                   String?
+  createdAt               DateTime   @default(now())
+  updatedAt               DateTime   @updatedAt
+
+  structure OrganizationStructure @relation(fields: [organizationStructureId], references: [id])
+  citizen   Citizen?              @relation(fields: [citizenId], references: [id])
+
+  @@index([tenantId])
+}
+
+model Household {
+  id                  String          @id @default(cuid())
+  tenantId            String
+  familyCardNumber    String
+  familyHeadCitizenId String?
+  rtId                String
+  rwId                String
+  villageId           String
+  address             String
+  houseNumber         String
+  block               String?
+  occupancyStatus     OccupancyStatus
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  familyHead Citizen?  @relation("FamilyHead", fields: [familyHeadCitizenId], references: [id])
+  rt         RT        @relation(fields: [rtId], references: [id])
+  rw         RW        @relation(fields: [rwId], references: [id])
+  village    Village   @relation(fields: [villageId], references: [id])
+  citizens   Citizen[] @relation("HouseholdMembers")
+  dueBills   DueBill[]
+
+  @@unique([tenantId, familyCardNumber])
+  @@index([tenantId, rtId])
+}
+
+model Citizen {
+  id             String        @id @default(cuid())
+  tenantId       String
+  userId         String?       @unique
+  householdId    String?
+  fullName       String
+  nik            String
+  familyCardNumber String
+  birthPlace     String?
+  birthDate      DateTime?
+  gender         Gender
+  religion       String?
+  maritalStatus  String?
+  occupation     String?
+  phoneNumber    String?
+  email          String?
+  address        String
+  houseNumber    String?
+  block          String?
+  citizenStatus  CitizenResidencyStatus
+  isFamilyHead   Boolean       @default(false)
+  familyRelation String?
+  provinceId     String
+  cityId         String
+  districtId     String
+  villageId      String
+  rwId           String
+  rtId           String
+  status         CitizenStatus @default(PENDING_VERIFICATION)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  user                 User?                  @relation(fields: [userId], references: [id])
+  household            Household?             @relation("HouseholdMembers", fields: [householdId], references: [id])
+  familyHeadFor        Household[]            @relation("FamilyHead")
+  province             Province               @relation(fields: [provinceId], references: [id])
+  city                 City                   @relation(fields: [cityId], references: [id])
+  district             District               @relation(fields: [districtId], references: [id])
+  village              Village                @relation(fields: [villageId], references: [id])
+  rw                   RW                     @relation(fields: [rwId], references: [id])
+  rt                   RT                     @relation(fields: [rtId], references: [id])
+  organizationMembers  OrganizationMember[]
+  dueBills             DueBill[]
+  letters              LetterRequest[]
+  accesses             UserAccess[]
+
+  @@unique([tenantId, nik])
+  @@index([tenantId, rtId])
+}
+
+model House {
+  id                  String      @id @default(cuid())
+  tenantId            String
+  rtId                String
+  rwId                String
+  villageId           String
+  address             String
+  houseNumber         String
+  block               String?
+  status              HouseStatus
+  ownerName           String?
+  currentOccupantName String?
+  occupantCount       Int         @default(0)
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  rt      RT      @relation(fields: [rtId], references: [id])
+  rw      RW      @relation(fields: [rwId], references: [id])
+  village Village @relation(fields: [villageId], references: [id])
+
+  @@index([tenantId, rtId])
+}
+
+model DueType {
+  id           String       @id @default(cuid())
+  tenantId     String
+  rtId         String?
+  name         String
+  description  String?
+  defaultAmount Decimal     @db.Decimal(14, 2)
+  billingCycle BillingCycle
+  isActive     Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  rt       RT?       @relation(fields: [rtId], references: [id])
+  dueBills DueBill[]
+
+  @@index([tenantId, rtId])
+}
+
+model DueBill {
+  id          String        @id @default(cuid())
+  tenantId    String
+  dueTypeId   String
+  householdId String?
+  citizenId   String?
+  amount      Decimal       @db.Decimal(14, 2)
+  periodMonth Int?
+  periodYear  Int?
+  status      DueBillStatus @default(UNPAID)
+  dueDate     DateTime?
+  rtId        String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  dueType     DueType      @relation(fields: [dueTypeId], references: [id])
+  household   Household?   @relation(fields: [householdId], references: [id])
+  citizen     Citizen?     @relation(fields: [citizenId], references: [id])
+  rt          RT           @relation(fields: [rtId], references: [id])
+  payments    DuePayment[]
+
+  @@unique([tenantId, dueTypeId, householdId, citizenId, periodMonth, periodYear])
+  @@index([tenantId, rtId, status])
+}
+
+model DuePayment {
+  id              String   @id @default(cuid())
+  tenantId        String
+  dueBillId       String
+  amountPaid      Decimal  @db.Decimal(14, 2)
+  paymentDate     DateTime
+  paymentMethod   String?
+  proofFileAssetId String?
+  notes           String?
+  createdAt       DateTime @default(now())
+
+  dueBill   DueBill    @relation(fields: [dueBillId], references: [id])
+  proofFile FileAsset?  @relation(fields: [proofFileAssetId], references: [id])
+
+  @@index([tenantId, dueBillId])
+}
+
+model CashCategory {
+  id        String              @id @default(cuid())
+  tenantId  String
+  name      String
+  type      CashTransactionType
+  isActive  Boolean             @default(true)
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+
+  transactions CashTransaction[]
+
+  @@unique([tenantId, name, type])
+}
+
+model CashTransaction {
+  id               String              @id @default(cuid())
+  tenantId         String
+  rtId             String?
+  rwId             String?
+  transactionType  CashTransactionType
+  categoryId       String
+  amount           Decimal             @db.Decimal(14, 2)
+  transactionDate  DateTime
+  description      String
+  proofFileAssetId String?
+  recordedByUserId String
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  rt        RT?          @relation(fields: [rtId], references: [id])
+  rw        RW?          @relation(fields: [rwId], references: [id])
+  category  CashCategory @relation(fields: [categoryId], references: [id])
+  proofFile FileAsset?   @relation(fields: [proofFileAssetId], references: [id])
+
+  @@index([tenantId, rtId, transactionDate])
+}
+
+model ReportCategory {
+  id         String     @id @default(cuid())
+  tenantId   String?
+  name       String
+  reportType ReportType
+  isActive   Boolean    @default(true)
+
+  reports Report[]
+}
+
+model Report {
+  id               String       @id @default(cuid())
+  tenantId         String
+  title            String
+  description      String
+  categoryId       String
+  reportType       ReportType
+  location         String?
+  latitude         Decimal?     @db.Decimal(10, 7)
+  longitude        Decimal?     @db.Decimal(10, 7)
+  photoFileAssetId String?
+  status           ReportStatus @default(SUBMITTED)
+  submittedByUserId String
+  handledByUserId String?
+  rtId             String?
+  rwId             String?
+  villageId        String?
+  resolutionNotes  String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  category  ReportCategory @relation(fields: [categoryId], references: [id])
+  photoFile FileAsset?      @relation(fields: [photoFileAssetId], references: [id])
+  rt        RT?             @relation(fields: [rtId], references: [id])
+  rw        RW?             @relation(fields: [rwId], references: [id])
+  village   Village?        @relation(fields: [villageId], references: [id])
+
+  @@index([tenantId, rtId, status])
+}
+
+model Announcement {
+  id                    String                  @id @default(cuid())
+  tenantId              String
+  title                 String
+  content               String
+  targetLevel           AnnouncementTargetLevel
+  villageId             String?
+  rwId                  String?
+  rtId                  String?
+  attachmentFileAssetId String?
+  createdByUserId       String
+  publishedAt           DateTime
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+
+  village    Village?   @relation(fields: [villageId], references: [id])
+  rw         RW?        @relation(fields: [rwId], references: [id])
+  rt         RT?        @relation(fields: [rtId], references: [id])
+  attachment FileAsset? @relation(fields: [attachmentFileAssetId], references: [id])
+
+  @@index([tenantId, targetLevel])
+}
+
+model LetterType {
+  id          String  @id @default(cuid())
+  tenantId    String?
+  name        String
+  description String?
+  isActive    Boolean @default(true)
+
+  requests LetterRequest[]
+}
+
+model LetterRequest {
+  id                    String              @id @default(cuid())
+  tenantId              String
+  citizenId             String
+  letterTypeId          String
+  requestNumber         String
+  purpose               String
+  status                LetterRequestStatus @default(SUBMITTED)
+  notes                 String?
+  attachmentFileAssetId String?
+  rtId                  String
+  rwId                  String
+  villageId             String
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+
+  citizen    Citizen    @relation(fields: [citizenId], references: [id])
+  letterType LetterType @relation(fields: [letterTypeId], references: [id])
+  attachment FileAsset? @relation(fields: [attachmentFileAssetId], references: [id])
+  rt         RT         @relation(fields: [rtId], references: [id])
+  rw         RW         @relation(fields: [rwId], references: [id])
+  village    Village    @relation(fields: [villageId], references: [id])
+
+  @@unique([tenantId, requestNumber])
+  @@index([tenantId, rtId, status])
+}
+
+model FileAsset {
+  id               String   @id @default(cuid())
+  tenantId         String?
+  originalName     String
+  fileName         String
+  mimeType         String
+  size             Int
+  path             String
+  url              String?
+  module           String
+  uploadedByUserId String?
+  createdAt        DateTime @default(now())
+
+  decreeFiles       OrganizationDecree[]
+  duePaymentProofs  DuePayment[]
+  cashProofs        CashTransaction[]
+  reportPhotos      Report[]
+  announcementFiles Announcement[]
+  letterAttachments LetterRequest[]
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  tenantId  String?
+  userId    String?
+  action    String
+  module    String
+  entityId  String?
+  oldValue  Json?
+  newValue  Json?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, module])
+}

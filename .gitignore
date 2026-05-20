@@ -1,0 +1,18 @@
+node_modules/
+dist/
+coverage/
+
+.env
+.env.local
+.env.*.local
+.env copy.example
+
+uploads/
+BE/uploads/
+*.log
+*.tsbuildinfo
+FE/vite.config.js
+FE/vite.config.d.ts
+
+.DS_Store
+Thumbs.db
