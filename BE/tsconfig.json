@@ -10,6 +10,12 @@
     "sourceMap": true,
     "outDir": "./dist",
     "baseUrl": "./",
+    "paths": {
+      "@api/*": ["apps/api/src/*"],
+      "@core/*": ["libs/core/src/*"],
+      "@services/*": ["libs/services/src/*"],
+      "@legacy/*": ["src/*"]
+    },
     "incremental": true,
     "skipLibCheck": true,
     "strict": true,
@@ -17,5 +23,5 @@
     "strictPropertyInitialization": false,
     "types": ["node", "jest", "express", "multer"]
   },
-  "include": ["src/**/*.ts", "prisma/**/*.ts"]
+  "include": ["apps/**/*.ts", "libs/**/*.ts", "src/**/*.ts", "prisma/**/*.ts", "vitest.config.ts"]
 }

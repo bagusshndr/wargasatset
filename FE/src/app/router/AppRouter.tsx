@@ -15,7 +15,7 @@ import { DuePaymentPage, DueTypePage, MonthlyDueBillPage, PaidUnpaidMonitoringPa
 import { CashExpensePage, CashFlowReportPage, CashIncomePage } from '../../features/cash-flow/pages/CashFlowPages';
 import { ReportCreatePage, ReportDetailPage, ReportListPage, ReportStatusUpdatePage } from '../../features/reports/pages/ReportPages';
 import { AnnouncementCreateEditPage, AnnouncementDetailPage, AnnouncementListPage } from '../../features/announcements/pages/AnnouncementPages';
-import { LetterApprovalPage, LetterHistoryPage, LetterRequestPage, LetterTypePage } from '../../features/letters/pages/LetterPages';
+import { LetterApprovalPage, LetterHistoryPage, LetterRequestDetailPage, LetterRequestPage, LetterTypePage, LetterVerificationPage, SignatureVerificationPage } from '../../features/letters/pages/LetterPages';
 import { UserManagementPage, RoleAccessPage, AppSettingsPage } from '../../features/settings/pages/SettingsPages';
 import { ProfilePage } from '../../features/profile/pages/ProfilePage';
 
@@ -23,6 +23,8 @@ export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
   { path: '/register', element: <RegisterPage /> },
   { path: '/select-access', element: <AccessSelectorPage /> },
+  { path: '/verify/letters/:token', element: <LetterVerificationPage /> },
+  { path: '/verify/signatures/:token', element: <SignatureVerificationPage /> },
   {
     path: '/',
     element: <DashboardLayout />,
@@ -62,6 +64,7 @@ export const router = createBrowserRouter([
       { path: 'announcements/:id', element: <AnnouncementDetailPage /> },
       { path: 'letters/types', element: <LetterTypePage /> },
       { path: 'letters/requests', element: <LetterRequestPage /> },
+      { path: 'letters/requests/:id', element: <LetterRequestDetailPage /> },
       { path: 'letters/approval', element: <LetterApprovalPage /> },
       { path: 'letters/history', element: <LetterHistoryPage /> },
       { path: 'users', element: <UserManagementPage /> },

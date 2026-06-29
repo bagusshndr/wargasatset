@@ -1,11 +1,9 @@
 import { Module } from '@nestjs/common';
-import { CashFlowService } from './application/cash-flow.service';
-import { CashTransactionService } from './application/cash-transaction.service';
-import { CashFlowController } from './presentation/controllers/cash-flow.controller';
+import { CashFlowService } from '../../../libs/services/src/cash-flow/providers/cash-flow.service';
+import { CashTransactionService } from '../../../libs/services/src/cash-flow/providers/cash-transaction.service';
 
 @Module({
   providers: [CashFlowService, CashTransactionService],
-  controllers: [CashFlowController],
   exports: [CashFlowService, CashTransactionService]
 })
 export class CashFlowModule {}

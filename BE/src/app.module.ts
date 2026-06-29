@@ -17,6 +17,7 @@ import { AnnouncementsModule } from './modules/announcements/announcements.modul
 import { LettersModule } from './modules/letters/letters.module';
 import { FilesModule } from './modules/files/files.module';
 import { AuditLogsModule } from './modules/audit-logs/audit-logs.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PrismaModule } from './shared/infrastructure/database/prisma/prisma.module';
 import { SharedModule } from './shared/shared.module';
 import { JwtAuthGuard } from './shared/presentation/guards/jwt-auth.guard';
@@ -44,7 +45,8 @@ import { AreaAccessGuard } from './shared/presentation/guards/area-access.guard'
     AnnouncementsModule,
     LettersModule,
     FilesModule,
-    AuditLogsModule
+    AuditLogsModule,
+    NotificationsModule
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

@@ -37,7 +37,7 @@ export const menuItems: MenuItem[] = [
   { label: 'Kas RT', path: '/cash-flow/report', icon: WalletCards, roles: ['VILLAGE_ADMIN', 'RW_ADMIN', 'RT_ADMIN'] },
   { label: 'Laporan Warga', path: '/reports', icon: Bell, roles: ['VILLAGE_ADMIN', 'RW_ADMIN', 'RT_ADMIN', 'CITIZEN'] },
   { label: 'Pengumuman', path: '/announcements', icon: Megaphone, roles: ['VILLAGE_ADMIN', 'RW_ADMIN', 'RT_ADMIN', 'CITIZEN'] },
-  { label: 'Surat Pengantar', path: '/letters/requests', icon: FileText, roles: ['RT_ADMIN', 'CITIZEN'] },
+  { label: 'Surat Pengantar', path: '/letters/requests', icon: FileText, roles: ['VILLAGE_ADMIN', 'RW_ADMIN', 'RT_ADMIN', 'CITIZEN'] },
   { label: 'User Management', path: '/users', icon: BadgeCent, roles: ['SUPER_ADMIN', 'VILLAGE_ADMIN', 'RW_ADMIN'] },
   { label: 'Settings', path: '/settings', icon: Settings, roles: ['SUPER_ADMIN', 'VILLAGE_ADMIN'] }
 ];

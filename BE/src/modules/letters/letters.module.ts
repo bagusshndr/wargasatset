@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
-import { LetterService } from './application/letter.service';
-import { LettersController } from './presentation/controllers/letters.controller';
+import { AuditLogsModule } from '../audit-logs/audit-logs.module';
+import { LetterService } from '../../../libs/services/src/letters/providers/letter.service';
+import { LetterDocumentService } from '../../../libs/services/src/letters/providers/letter-document.service';
 
 @Module({
-  providers: [LetterService],
-  controllers: [LettersController]
+  imports: [AuditLogsModule],
+  providers: [LetterService, LetterDocumentService],
+  exports: [LetterService]
 })
 export class LettersModule {}

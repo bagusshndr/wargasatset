@@ -1,17 +1,18 @@
 import * as bcrypt from 'bcryptjs';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { AuthService } from '../modules/auth/application/auth.service';
-import { TenantService } from '../modules/tenants/application/tenant.service';
-import { RegionService } from '../modules/regions/application/region.service';
-import { CitizenService } from '../modules/citizens/application/citizen.service';
-import { CitizenImportValidationService } from '../modules/citizens/application/citizen-import-validation.service';
-import { DueBillGenerationService } from '../modules/dues/application/due-bill-generation.service';
-import { DuePaymentService } from '../modules/dues/application/due-payment.service';
-import { CashTransactionService } from '../modules/cash-flow/application/cash-transaction.service';
-import { ReportStatusService } from '../modules/reports/application/report-status.service';
-import { OrganizationService } from '../modules/organization/application/organization.service';
-import { FileValidationService } from '../modules/files/application/file-validation.service';
+import { AuthService } from '../../libs/services/src/auth/providers/auth.service';
+import { TenantService } from '../../libs/services/src/tenants/providers/tenant.service';
+import { RegionService } from '../../libs/services/src/regions/providers/region.service';
+import { CitizenService } from '../../libs/services/src/citizens/providers/citizen.service';
+import { CitizenImportValidationService } from '../../libs/services/src/citizens/providers/citizen-import-validation.service';
+import { DueBillGenerationService } from '../../libs/services/src/dues/providers/due-bill-generation.service';
+import { DuePaymentService } from '../../libs/services/src/dues/providers/due-payment.service';
+import { CashTransactionService } from '../../libs/services/src/cash-flow/providers/cash-transaction.service';
+import { ReportStatusService } from '../../libs/services/src/reports/providers/report-status.service';
+import { OrganizationService } from '../../libs/services/src/organization/providers/organization.service';
+import { FileValidationService } from '../../libs/services/src/files/providers/file-validation.service';
+import { LetterService } from '../../libs/services/src/letters/providers/letter.service';
 import { RolesGuard } from '../shared/presentation/guards/roles.guard';
 import { AreaAccessGuard } from '../shared/presentation/guards/area-access.guard';
 import { AccessScopeService } from '../shared/application/services/access-scope.service';
@@ -190,5 +191,89 @@ describe('Core backend services', () => {
       switchToHttp: () => ({ getRequest: () => ({ user, query: { rtId: 'rt-other' }, body: {} }) })
     };
     expect(() => guard.canActivate(context as never)).toThrow(ForbiddenException);
+  });
+
+  it('creates a letter request from the authenticated citizen data', async () => {
+    const citizenUser = {
+      sub: 'citizen-user-1',
+      activeAccess: {
+        roleCode: 'CITIZEN',
+        tenantId: 'tenant-1',
+        villageId: 'village-1',
+        rwId: 'rw-1',
+        rtId: 'rt-1',
+        citizenId: 'citizen-1'
+      }
+    };
+    const created = {
+      id: 'letter-1',
+      tenantId: 'tenant-1',
+      citizenId: 'citizen-1',
+      letterTypeId: 'type-1',
+      requestNumber: 'WSS-1',
+      purpose: 'Pengajuan pinjaman',
+      status: 'SUBMITTED',
+      submittedByUserId: 'citizen-user-1',
+      rtId: 'rt-1',
+      rwId: 'rw-1',
+      villageId: 'village-1',
+      citizen: { id: 'citizen-1', fullName: 'Budi Santoso', nik: '3271', familyCardNumber: '3272', address: 'Bogor' },
+      letterType: { id: 'type-1', name: 'Surat Keterangan Domisili' }
+    };
+    const tx = {
+      letterRequest: { create: jest.fn().mockResolvedValue(created) },
+      letterRequestHistory: { create: jest.fn().mockResolvedValue({ id: 'history-1' }) }
+    };
+    const prisma = {
+      citizen: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'citizen-1',
+          tenantId: 'tenant-1',
+          status: 'ACTIVE',
+          fullName: 'Budi Santoso',
+          nik: '3271',
+          familyCardNumber: '3272',
+          address: 'Bogor',
+          rtId: 'rt-1',
+          rwId: 'rw-1',
+          villageId: 'village-1',
+          rt: { number: '03' },
+          rw: { number: '05' },
+          village: { name: 'Kedung Badak' }
+        })
+      },
+      letterType: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'type-1', tenantId: 'tenant-1', name: 'Surat Keterangan Domisili', isActive: true })
+      },
+      userAccess: { findMany: jest.fn().mockResolvedValue([{ userId: 'rt-user-1' }]) },
+      notification: { createMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      $transaction: jest.fn((callback) => callback(tx))
+    };
+    const audit = { record: jest.fn().mockResolvedValue({ id: 'audit-1' }) };
+    const service = new LetterService(prisma as never, new AccessScopeService(), new CsvService(), audit as never, {} as never);
+    const result = await service.createRequest({ citizenId: 'other-citizen', letterTypeId: 'type-1', purpose: 'Pengajuan pinjaman' }, citizenUser as never);
+
+    expect(tx.letterRequest.create.mock.calls[0][0].data.citizenId).toBe('citizen-1');
+    expect(tx.letterRequest.create.mock.calls[0][0].data.status).toBe('SUBMITTED');
+    expect(result.citizenName).toBe('Budi Santoso');
+    expect(prisma.notification.createMany).toHaveBeenCalled();
+  });
+
+  it('requires a reason when RT rejects a letter request', async () => {
+    const prisma = {
+      letterRequest: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'letter-1',
+          tenantId: 'tenant-1',
+          rtId: 'rt-1',
+          status: 'SUBMITTED',
+          submittedByUserId: 'citizen-user-1',
+          citizen: { fullName: 'Budi Santoso' },
+          letterType: { name: 'Surat Keterangan Domisili' }
+        })
+      }
+    };
+    const service = new LetterService(prisma as never, new AccessScopeService(), new CsvService(), {} as never, {} as never);
+    await expect(service.reviewRequest('letter-1', { status: 'REJECTED' }, user as never)).rejects.toThrow(BadRequestException);
   });
 });

@@ -138,10 +138,13 @@ enum AnnouncementTargetLevel {
 
 enum LetterRequestStatus {
   SUBMITTED
-  REVIEWED
+  UNDER_REVIEW
+  REVISION_REQUIRED
   APPROVED
   REJECTED
+  SIGNED
   COMPLETED
+  REVOKED
 }
 
 model Tenant {
@@ -194,9 +197,10 @@ model User {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  tenant   Tenant?      @relation(fields: [tenantId], references: [id])
-  accesses UserAccess[]
-  citizen  Citizen?
+  tenant               Tenant?               @relation(fields: [tenantId], references: [id])
+  accesses             UserAccess[]
+  citizen              Citizen?
+  letterSignerProfiles LetterSignerProfile[]
 }
 
 model Role {
@@ -283,7 +287,7 @@ model Village {
   name       String
   type       VillageType
 
-  district      District       @relation(fields: [districtId], references: [id])
+  district      District        @relation(fields: [districtId], references: [id])
   rws           RW[]
   tenants       Tenant[]
   citizens      Citizen[]
@@ -301,18 +305,18 @@ model RW {
   number    String
   name      String
 
-  village                 Village                 @relation(fields: [villageId], references: [id])
-  rts                     RT[]
-  citizens                Citizen[]
-  households              Household[]
-  houses                  House[]
-  organizationDecrees     OrganizationDecree[]
-  organizationStructures  OrganizationStructure[]
-  cashTransactions        CashTransaction[]
-  reports                 Report[]
-  announcements           Announcement[]
-  letters                 LetterRequest[]
-  accesses                UserAccess[]
+  village                Village                 @relation(fields: [villageId], references: [id])
+  rts                    RT[]
+  citizens               Citizen[]
+  households             Household[]
+  houses                 House[]
+  organizationDecrees    OrganizationDecree[]
+  organizationStructures OrganizationStructure[]
+  cashTransactions       CashTransaction[]
+  reports                Report[]
+  announcements          Announcement[]
+  letters                LetterRequest[]
+  accesses               UserAccess[]
 
   @@unique([villageId, number])
 }
@@ -323,19 +327,20 @@ model RT {
   number String
   name   String
 
-  rw                      RW                      @relation(fields: [rwId], references: [id])
-  citizens                Citizen[]
-  households              Household[]
-  houses                  House[]
-  organizationDecrees     OrganizationDecree[]
-  organizationStructures  OrganizationStructure[]
-  dueTypes                DueType[]
-  dueBills                DueBill[]
-  cashTransactions        CashTransaction[]
-  reports                 Report[]
-  announcements           Announcement[]
-  letters                 LetterRequest[]
-  accesses                UserAccess[]
+  rw                     RW                      @relation(fields: [rwId], references: [id])
+  citizens               Citizen[]
+  households             Household[]
+  houses                 House[]
+  organizationDecrees    OrganizationDecree[]
+  organizationStructures OrganizationStructure[]
+  dueTypes               DueType[]
+  dueBills               DueBill[]
+  cashTransactions       CashTransaction[]
+  reports                Report[]
+  announcements          Announcement[]
+  letters                LetterRequest[]
+  letterSignerProfiles   LetterSignerProfile[]
+  accesses               UserAccess[]
 
   @@unique([rwId, number])
 }
@@ -356,10 +361,10 @@ model OrganizationDecree {
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 
-  rt          RT?                     @relation(fields: [rtId], references: [id])
-  rw          RW?                     @relation(fields: [rwId], references: [id])
-  fileAsset   FileAsset?              @relation(fields: [fileAssetId], references: [id])
-  structures  OrganizationStructure[]
+  rt         RT?                     @relation(fields: [rtId], references: [id])
+  rw         RW?                     @relation(fields: [rwId], references: [id])
+  fileAsset  FileAsset?              @relation(fields: [fileAssetId], references: [id])
+  structures OrganizationStructure[]
 
   @@index([tenantId])
 }
@@ -386,7 +391,7 @@ model OrganizationStructure {
 }
 
 model OrganizationMember {
-  id                      String     @id @default(cuid())
+  id                      String          @id @default(cuid())
   tenantId                String
   organizationStructureId String
   citizenId               String?
@@ -394,11 +399,11 @@ model OrganizationMember {
   phoneNumber             String?
   position                String
   memberType              MemberType
-  monthlySalary           Decimal?   @db.Decimal(14, 2)
+  monthlySalary           Decimal?        @db.Decimal(14, 2)
   status                  StructureStatus @default(ACTIVE)
   notes                   String?
-  createdAt               DateTime   @default(now())
-  updatedAt               DateTime   @updatedAt
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
 
   structure OrganizationStructure @relation(fields: [organizationStructureId], references: [id])
   citizen   Citizen?              @relation(fields: [citizenId], references: [id])
@@ -433,50 +438,50 @@ model Household {
 }
 
 model Citizen {
-  id             String        @id @default(cuid())
-  tenantId       String
-  userId         String?       @unique
-  householdId    String?
-  fullName       String
-  nik            String
+  id               String                 @id @default(cuid())
+  tenantId         String
+  userId           String?                @unique
+  householdId      String?
+  fullName         String
+  nik              String
   familyCardNumber String
-  birthPlace     String?
-  birthDate      DateTime?
-  gender         Gender
-  religion       String?
-  maritalStatus  String?
-  occupation     String?
-  phoneNumber    String?
-  email          String?
-  address        String
-  houseNumber    String?
-  block          String?
-  citizenStatus  CitizenResidencyStatus
-  isFamilyHead   Boolean       @default(false)
-  familyRelation String?
-  provinceId     String
-  cityId         String
-  districtId     String
-  villageId      String
-  rwId           String
-  rtId           String
-  status         CitizenStatus @default(PENDING_VERIFICATION)
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  birthPlace       String?
+  birthDate        DateTime?
+  gender           Gender
+  religion         String?
+  maritalStatus    String?
+  occupation       String?
+  phoneNumber      String?
+  email            String?
+  address          String
+  houseNumber      String?
+  block            String?
+  citizenStatus    CitizenResidencyStatus
+  isFamilyHead     Boolean                @default(false)
+  familyRelation   String?
+  provinceId       String
+  cityId           String
+  districtId       String
+  villageId        String
+  rwId             String
+  rtId             String
+  status           CitizenStatus          @default(PENDING_VERIFICATION)
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
 
-  user                 User?                  @relation(fields: [userId], references: [id])
-  household            Household?             @relation("HouseholdMembers", fields: [householdId], references: [id])
-  familyHeadFor        Household[]            @relation("FamilyHead")
-  province             Province               @relation(fields: [provinceId], references: [id])
-  city                 City                   @relation(fields: [cityId], references: [id])
-  district             District               @relation(fields: [districtId], references: [id])
-  village              Village                @relation(fields: [villageId], references: [id])
-  rw                   RW                     @relation(fields: [rwId], references: [id])
-  rt                   RT                     @relation(fields: [rtId], references: [id])
-  organizationMembers  OrganizationMember[]
-  dueBills             DueBill[]
-  letters              LetterRequest[]
-  accesses             UserAccess[]
+  user                User?                @relation(fields: [userId], references: [id])
+  household           Household?           @relation("HouseholdMembers", fields: [householdId], references: [id])
+  familyHeadFor       Household[]          @relation("FamilyHead")
+  province            Province             @relation(fields: [provinceId], references: [id])
+  city                City                 @relation(fields: [cityId], references: [id])
+  district            District             @relation(fields: [districtId], references: [id])
+  village             Village              @relation(fields: [villageId], references: [id])
+  rw                  RW                   @relation(fields: [rwId], references: [id])
+  rt                  RT                   @relation(fields: [rtId], references: [id])
+  organizationMembers OrganizationMember[]
+  dueBills            DueBill[]
+  letters             LetterRequest[]
+  accesses            UserAccess[]
 
   @@unique([tenantId, nik])
   @@index([tenantId, rtId])
@@ -506,16 +511,16 @@ model House {
 }
 
 model DueType {
-  id           String       @id @default(cuid())
-  tenantId     String
-  rtId         String?
-  name         String
-  description  String?
-  defaultAmount Decimal     @db.Decimal(14, 2)
-  billingCycle BillingCycle
-  isActive     Boolean      @default(true)
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  id            String       @id @default(cuid())
+  tenantId      String
+  rtId          String?
+  name          String
+  description   String?
+  defaultAmount Decimal      @db.Decimal(14, 2)
+  billingCycle  BillingCycle
+  isActive      Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
   rt       RT?       @relation(fields: [rtId], references: [id])
   dueBills DueBill[]
@@ -538,29 +543,29 @@ model DueBill {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  dueType     DueType      @relation(fields: [dueTypeId], references: [id])
-  household   Household?   @relation(fields: [householdId], references: [id])
-  citizen     Citizen?     @relation(fields: [citizenId], references: [id])
-  rt          RT           @relation(fields: [rtId], references: [id])
-  payments    DuePayment[]
+  dueType   DueType      @relation(fields: [dueTypeId], references: [id])
+  household Household?   @relation(fields: [householdId], references: [id])
+  citizen   Citizen?     @relation(fields: [citizenId], references: [id])
+  rt        RT           @relation(fields: [rtId], references: [id])
+  payments  DuePayment[]
 
   @@unique([tenantId, dueTypeId, householdId, citizenId, periodMonth, periodYear])
   @@index([tenantId, rtId, status])
 }
 
 model DuePayment {
-  id              String   @id @default(cuid())
-  tenantId        String
-  dueBillId       String
-  amountPaid      Decimal  @db.Decimal(14, 2)
-  paymentDate     DateTime
-  paymentMethod   String?
+  id               String   @id @default(cuid())
+  tenantId         String
+  dueBillId        String
+  amountPaid       Decimal  @db.Decimal(14, 2)
+  paymentDate      DateTime
+  paymentMethod    String?
   proofFileAssetId String?
-  notes           String?
-  createdAt       DateTime @default(now())
+  notes            String?
+  createdAt        DateTime @default(now())
 
   dueBill   DueBill    @relation(fields: [dueBillId], references: [id])
-  proofFile FileAsset?  @relation(fields: [proofFileAssetId], references: [id])
+  proofFile FileAsset? @relation(fields: [proofFileAssetId], references: [id])
 
   @@index([tenantId, dueBillId])
 }
@@ -613,31 +618,31 @@ model ReportCategory {
 }
 
 model Report {
-  id               String       @id @default(cuid())
-  tenantId         String
-  title            String
-  description      String
-  categoryId       String
-  reportType       ReportType
-  location         String?
-  latitude         Decimal?     @db.Decimal(10, 7)
-  longitude        Decimal?     @db.Decimal(10, 7)
-  photoFileAssetId String?
-  status           ReportStatus @default(SUBMITTED)
+  id                String       @id @default(cuid())
+  tenantId          String
+  title             String
+  description       String
+  categoryId        String
+  reportType        ReportType
+  location          String?
+  latitude          Decimal?     @db.Decimal(10, 7)
+  longitude         Decimal?     @db.Decimal(10, 7)
+  photoFileAssetId  String?
+  status            ReportStatus @default(SUBMITTED)
   submittedByUserId String
-  handledByUserId String?
-  rtId             String?
-  rwId             String?
-  villageId        String?
-  resolutionNotes  String?
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
+  handledByUserId   String?
+  rtId              String?
+  rwId              String?
+  villageId         String?
+  resolutionNotes   String?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
 
   category  ReportCategory @relation(fields: [categoryId], references: [id])
-  photoFile FileAsset?      @relation(fields: [photoFileAssetId], references: [id])
-  rt        RT?             @relation(fields: [rtId], references: [id])
-  rw        RW?             @relation(fields: [rwId], references: [id])
-  village   Village?        @relation(fields: [villageId], references: [id])
+  photoFile FileAsset?     @relation(fields: [photoFileAssetId], references: [id])
+  rt        RT?            @relation(fields: [rtId], references: [id])
+  rw        RW?            @relation(fields: [rwId], references: [id])
+  village   Village?       @relation(fields: [villageId], references: [id])
 
   @@index([tenantId, rtId, status])
 }
@@ -668,11 +673,14 @@ model Announcement {
 model LetterType {
   id          String  @id @default(cuid())
   tenantId    String?
+  code        String?
   name        String
   description String?
   isActive    Boolean @default(true)
 
   requests LetterRequest[]
+
+  @@unique([tenantId, code])
 }
 
 model LetterRequest {
@@ -685,21 +693,93 @@ model LetterRequest {
   status                LetterRequestStatus @default(SUBMITTED)
   notes                 String?
   attachmentFileAssetId String?
+  finalFileAssetId      String?
+  signerProfileId       String?
+  submittedByUserId     String
+  reviewedByUserId      String?
+  approvedByUserId      String?
+  signedByUserId        String?
+  officialLetterNumber  String?
+  verificationToken     String?             @unique
+  downloadToken         String?             @unique
+  documentHash          String?
+  templateVersion       Int                 @default(1)
+  revisionNotes         String?
+  rejectionReason       String?
+  revocationReason      String?
+  approvedAt            DateTime?
+  signedAt              DateTime?
+  completedAt           DateTime?
+  revokedAt             DateTime?
   rtId                  String
   rwId                  String
   villageId             String
   createdAt             DateTime            @default(now())
   updatedAt             DateTime            @updatedAt
 
-  citizen    Citizen    @relation(fields: [citizenId], references: [id])
-  letterType LetterType @relation(fields: [letterTypeId], references: [id])
-  attachment FileAsset? @relation(fields: [attachmentFileAssetId], references: [id])
-  rt         RT         @relation(fields: [rtId], references: [id])
-  rw         RW         @relation(fields: [rwId], references: [id])
-  village    Village    @relation(fields: [villageId], references: [id])
+  citizen       Citizen                @relation(fields: [citizenId], references: [id])
+  letterType    LetterType             @relation(fields: [letterTypeId], references: [id])
+  attachment    FileAsset?             @relation("LetterRequestAttachment", fields: [attachmentFileAssetId], references: [id])
+  finalFile     FileAsset?             @relation("LetterRequestFinalFile", fields: [finalFileAssetId], references: [id])
+  signerProfile LetterSignerProfile?   @relation(fields: [signerProfileId], references: [id])
+  histories     LetterRequestHistory[]
+  rt            RT                     @relation(fields: [rtId], references: [id])
+  rw            RW                     @relation(fields: [rwId], references: [id])
+  village       Village                @relation(fields: [villageId], references: [id])
 
   @@unique([tenantId, requestNumber])
+  @@unique([tenantId, officialLetterNumber])
   @@index([tenantId, rtId, status])
+  @@index([citizenId, createdAt])
+}
+
+model LetterRequestHistory {
+  id              String              @id @default(cuid())
+  letterRequestId String
+  status          LetterRequestStatus
+  notes           String?
+  actorUserId     String
+  createdAt       DateTime            @default(now())
+
+  letterRequest LetterRequest @relation(fields: [letterRequestId], references: [id], onDelete: Cascade)
+
+  @@index([letterRequestId, createdAt])
+}
+
+model LetterSignerProfile {
+  id                   String   @id @default(cuid())
+  tenantId             String
+  rtId                 String
+  userId               String
+  fullName             String
+  position             String   @default("Ketua RT")
+  signatureFileAssetId String?
+  verificationToken    String   @unique
+  isActive             Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  rt            RT              @relation(fields: [rtId], references: [id])
+  user          User            @relation(fields: [userId], references: [id])
+  signatureFile FileAsset?      @relation("LetterSignerSignature", fields: [signatureFileAssetId], references: [id])
+  letters       LetterRequest[]
+
+  @@unique([tenantId, rtId])
+  @@index([userId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  tenantId  String
+  userId    String
+  title     String
+  message   String
+  type      String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([tenantId, userId, readAt, createdAt])
 }
 
 model FileAsset {
@@ -720,7 +800,9 @@ model FileAsset {
   cashProofs        CashTransaction[]
   reportPhotos      Report[]
   announcementFiles Announcement[]
-  letterAttachments LetterRequest[]
+  letterAttachments LetterRequest[]       @relation("LetterRequestAttachment")
+  letterFinalFiles  LetterRequest[]       @relation("LetterRequestFinalFile")
+  signerSignatures  LetterSignerProfile[] @relation("LetterSignerSignature")
 }
 
 model AuditLog {

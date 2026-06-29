@@ -1,10 +1,8 @@
 import { Module } from '@nestjs/common';
-import { UserService } from './application/user.service';
-import { UsersController } from './presentation/controllers/users.controller';
+import { UserService } from '../../../libs/services/src/users/providers/user.service';
 
 @Module({
   providers: [UserService],
-  controllers: [UsersController],
   exports: [UserService]
 })
 export class UsersModule {}

@@ -1,10 +1,8 @@
 import { Module } from '@nestjs/common';
-import { HouseholdService } from './application/household.service';
-import { HouseholdsController } from './presentation/controllers/households.controller';
+import { HouseholdService } from '../../../libs/services/src/households/providers/household.service';
 
 @Module({
   providers: [HouseholdService],
-  controllers: [HouseholdsController],
   exports: [HouseholdService]
 })
 export class HouseholdsModule {}

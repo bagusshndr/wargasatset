@@ -1,10 +1,8 @@
 import { Module } from '@nestjs/common';
-import { RegionService } from './application/region.service';
-import { RegionsController } from './presentation/controllers/regions.controller';
+import { RegionService } from '../../../libs/services/src/regions/providers/region.service';
 
 @Module({
   providers: [RegionService],
-  controllers: [RegionsController],
   exports: [RegionService]
 })
 export class RegionsModule {}

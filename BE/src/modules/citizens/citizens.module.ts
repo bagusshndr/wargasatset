@@ -1,11 +1,9 @@
 import { Module } from '@nestjs/common';
-import { CitizenService } from './application/citizen.service';
-import { CitizenImportValidationService } from './application/citizen-import-validation.service';
-import { CitizensController } from './presentation/controllers/citizens.controller';
+import { CitizenService } from '../../../libs/services/src/citizens/providers/citizen.service';
+import { CitizenImportValidationService } from '../../../libs/services/src/citizens/providers/citizen-import-validation.service';
 
 @Module({
   providers: [CitizenService, CitizenImportValidationService],
-  controllers: [CitizensController],
   exports: [CitizenService, CitizenImportValidationService]
 })
 export class CitizensModule {}

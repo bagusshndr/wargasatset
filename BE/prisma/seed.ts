@@ -297,6 +297,8 @@ async function main() {
       fullName: 'Budi Santoso',
       nik: '3271060101800001',
       familyCardNumber: '3271060100010001',
+      birthPlace: 'Bogor',
+      birthDate: new Date('1980-01-01'),
       gender: 'MALE',
       householdId: households[0].id,
       isFamilyHead: true,
@@ -309,6 +311,8 @@ async function main() {
       fullName: 'Siti Aminah',
       nik: '3271064103820002',
       familyCardNumber: '3271060100010001',
+      birthPlace: 'Bogor',
+      birthDate: new Date('1982-03-01'),
       gender: 'FEMALE',
       householdId: households[0].id,
       isFamilyHead: false,
@@ -321,6 +325,8 @@ async function main() {
       fullName: 'Andi Pratama',
       nik: '3271060202900003',
       familyCardNumber: '3271060100010002',
+      birthPlace: 'Bandung',
+      birthDate: new Date('1990-02-02'),
       gender: 'MALE',
       householdId: households[1].id,
       isFamilyHead: true,
@@ -333,6 +339,8 @@ async function main() {
       fullName: 'Dewi Lestari',
       nik: '3271064505910004',
       familyCardNumber: '3271060100010003',
+      birthPlace: 'Bogor',
+      birthDate: new Date('1991-05-05'),
       gender: 'FEMALE',
       householdId: households[2].id,
       isFamilyHead: true,
@@ -351,6 +359,8 @@ async function main() {
         userId: item.userId,
         householdId: item.householdId,
         fullName: item.fullName,
+        birthPlace: item.birthPlace,
+        birthDate: item.birthDate,
         status: 'ACTIVE'
       },
       create: {
@@ -360,6 +370,8 @@ async function main() {
         fullName: item.fullName,
         nik: item.nik,
         familyCardNumber: item.familyCardNumber,
+        birthPlace: item.birthPlace,
+        birthDate: item.birthDate,
         gender: item.gender as never,
         citizenStatus: 'PERMANENT',
         isFamilyHead: item.isFamilyHead,
@@ -626,22 +638,43 @@ async function main() {
     }
   }
 
-  for (const name of [
-    'Surat Pengantar RT/RW',
-    'Surat Domisili',
-    'Surat Keterangan Usaha',
-    'Surat Keterangan Tidak Mampu',
-    'Surat Pengantar SKCK',
-    'Surat Pindah/Datang',
-    'Surat Kematian/Kelahiran'
+  for (const item of [
+    { code: 'PENG-RT-RW', name: 'Surat Pengantar RT/RW', aliases: [] },
+    { code: 'DOM', name: 'Surat Keterangan Domisili', aliases: ['Surat Domisili'] },
+    { code: 'KET-USAHA', name: 'Surat Keterangan Usaha', aliases: [] },
+    { code: 'SKTM', name: 'Surat Keterangan Tidak Mampu', aliases: [] },
+    { code: 'PENG-SKCK', name: 'Surat Pengantar SKCK', aliases: [] },
+    { code: 'PINDAH-DATANG', name: 'Surat Pindah/Datang', aliases: [] },
+    { code: 'KEMATIAN-KELAHIRAN', name: 'Surat Kematian/Kelahiran', aliases: [] }
   ]) {
-    const existing = await prisma.letterType.findFirst({ where: { tenantId: tenant.id, name } });
+    const existing = await prisma.letterType.findFirst({
+      where: { tenantId: tenant.id, name: { in: [item.name, ...item.aliases] } }
+    });
     if (existing) {
-      await prisma.letterType.update({ where: { id: existing.id }, data: { isActive: true } });
+      await prisma.letterType.update({ where: { id: existing.id }, data: { code: item.code, name: item.name, isActive: true } });
     } else {
-      await prisma.letterType.create({ data: { tenantId: tenant.id, name, isActive: true } });
+      await prisma.letterType.create({ data: { tenantId: tenant.id, code: item.code, name: item.name, isActive: true } });
     }
   }
+
+  await prisma.letterSignerProfile.upsert({
+    where: { tenantId_rtId: { tenantId: tenant.id, rtId: rt03.id } },
+    update: {
+      userId: rtAdmin.id,
+      fullName: 'Pak Joko',
+      position: 'Ketua RT',
+      isActive: true
+    },
+    create: {
+      tenantId: tenant.id,
+      rtId: rt03.id,
+      userId: rtAdmin.id,
+      fullName: 'Pak Joko',
+      position: 'Ketua RT',
+      verificationToken: 'seed-signature-rt03-rw05',
+      isActive: true
+    }
+  });
 
   console.info('Seed completed for WargaSatSet.');
   console.info('Default password for all sample accounts: password123');

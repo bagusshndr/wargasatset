@@ -1,10 +1,8 @@
 import { Module } from '@nestjs/common';
-import { LicenseService } from './application/license.service';
-import { LicensesController } from './presentation/controllers/licenses.controller';
+import { LicenseService } from '../../../libs/services/src/licenses/providers/license.service';
 
 @Module({
   providers: [LicenseService],
-  controllers: [LicensesController],
   exports: [LicenseService]
 })
 export class LicensesModule {}

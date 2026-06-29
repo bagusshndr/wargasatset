@@ -1,9 +1,8 @@
 import { Module } from '@nestjs/common';
-import { OrganizationService } from './application/organization.service';
-import { OrganizationController } from './presentation/controllers/organization.controller';
+import { OrganizationService } from '../../../libs/services/src/organization/providers/organization.service';
 
 @Module({
   providers: [OrganizationService],
-  controllers: [OrganizationController]
+  exports: [OrganizationService]
 })
 export class OrganizationModule {}

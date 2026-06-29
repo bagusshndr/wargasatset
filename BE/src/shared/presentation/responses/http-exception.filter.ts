@@ -14,11 +14,20 @@ export class HttpExceptionFilter implements ExceptionFilter {
           ? exception.message
           : 'Internal server error';
 
-    response.status(status).json({
+    const body = {
+      isSuccess: false,
       success: false,
       message: Array.isArray(message) ? message[0] : message,
       data: null,
       errors: Array.isArray(message) ? message : exceptionResponse ? [exceptionResponse] : []
-    });
+    };
+
+    if (typeof response.status === 'function') {
+      response.status(status);
+    } else if (typeof response.code === 'function') {
+      response.code(status);
+    }
+
+    return response.send(body);
   }
 }

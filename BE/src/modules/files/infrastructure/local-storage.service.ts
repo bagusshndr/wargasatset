@@ -15,6 +15,6 @@ export class LocalStorageService implements StorageService {
     const fileName = `${randomUUID()}${extname(file.originalname)}`;
     const path = join(uploadDir, fileName);
     await fs.writeFile(path, file.buffer);
-    return { fileName, path, url: `/api/files/download/${fileName}` };
+    return { fileName, path, url: `/api/v1/files/download/${fileName}` };
   }
 }
